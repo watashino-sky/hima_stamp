@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>暇時間シェア（たたき台）</title>
+<style>
+/* 配色：朱肉（スタンプ）の朱を「確定」だけに使う。ヒートマップは藍、地は生成りの紙。 */
+:root{
+  --paper:#f4efe5; --card:#fbf8f1; --ink:#2a2824; --mute:#857f73; --line:#d8cfbd;
+  --shu:#c4412b; --shu-ink:#fff; --ai:46,90,120;
+  --serif:"游明朝","Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif;
+  --sans:Meiryo,"メイリオ","Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.6 var(--sans)}
+#app{max-width:520px;margin:0 auto;padding:14px 14px calc(96px + env(safe-area-inset-bottom))}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+svg.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px}
+h1{font:700 19px/1.2 var(--serif);margin:0;letter-spacing:.04em}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{background:var(--card);border:0;padding:3px 10px;font-size:12px;color:var(--mute)}
+.seg button.on{background:var(--ink);color:var(--paper)}
+.segnote{font-size:10px;color:var(--mute);text-align:right;margin:-6px 0 8px}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tabs button{background:none;border:0;padding:8px 0 7px;font:700 14px var(--sans);color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--ink)}
+
+h2{font:700 15px/1.3 var(--serif);margin:0 0 8px}
+.sec{margin-bottom:18px}
+.mute{color:var(--mute);font-size:12px}
+.hint{color:var(--mute);font-size:12px;margin:6px 0 0}
+.code{font-family:ui-monospace,Menlo,monospace;font-size:11px;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:4px 7px;word-break:break-all;user-select:all}
+
+/* スタンプのパレット */
+.pal{display:flex;gap:8px;overflow-x:auto;padding:3px 2px 8px;scroll-snap-type:x proximity}
+.stp{flex:0 0 auto;min-width:92px;text-align:left;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c,#999);border-radius:6px;padding:6px 10px 6px 9px;scroll-snap-align:start}
+.stp b{display:block;font-size:13px;line-height:1.3}
+.stp span{display:block;font-size:11px;color:var(--mute);line-height:1.4}
+.stp.on{outline:2.5px solid var(--ink);outline-offset:1px;background:#fff}
+.stp.ghost{min-width:64px;border-left-width:1px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:5px 11px}
+.btn.sm{padding:2px 9px;font-size:12px}
+.btn.ink{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:2px 11px;font-size:12px;border-left:4px solid var(--c,#999)}
+.chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.chip.plain{border-left-width:1px}
+.ed{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:6px}
+.ed label{display:block;font-size:11px;color:var(--mute);margin:8px 0 2px}
+.ed label:first-child{margin-top:0}
+.ed input[type=text],.ed select{width:100%;background:#fff;border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.ed .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.ed .end{font-size:12px;margin-top:3px}
+
+/* カレンダー */
+.mh{display:flex;align-items:flex-end;justify-content:space-between;border-top:3px solid var(--ink);padding-top:6px;margin-bottom:6px}
+.mh .m{font:700 40px/1 var(--serif);letter-spacing:-.02em}
+.mh .m small{font:700 13px var(--sans);margin-left:3px}
+.mh .y{font-size:11px;color:var(--mute);margin-left:8px}
+.nav{display:flex;gap:6px}
+.nb{width:34px;height:30px;border:1px solid var(--line);background:var(--card);border-radius:6px;display:flex;align-items:center;justify-content:center}
+.nb:disabled{opacity:.3}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:0;border-left:1px solid var(--line);border-top:1px solid var(--line)}
+.wd span{font-size:10px;color:var(--mute);text-align:center;padding:2px 0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:rgba(0,0,0,.02)}
+.blank{border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.day{min-height:58px;background:var(--card);border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:3px 1px 2px;display:flex;flex-direction:column;align-items:center;gap:1px;overflow:hidden;border-radius:0}
+.day .n{font-size:12px}
+.day small{font-size:9.5px;line-height:1.3;white-space:nowrap}
+.day.dis{opacity:.3}
+.day.today .n{font-weight:700;border-bottom:2px solid var(--ink)}
+.day.sel{box-shadow:inset 0 0 0 2.5px var(--ink)}
+.day.l1{background:rgba(var(--ai),.14)}
+.day.l2{background:rgba(var(--ai),.32)}
+.day.l3{background:rgba(var(--ai),.58);color:#fff}
+.day.l4{background:rgba(var(--ai),.86);color:#fff}
+.day.all{box-shadow:inset 0 0 0 3px var(--ink)}
+.day.all.sel{box-shadow:inset 0 0 0 3px var(--ink),inset 0 0 0 6px var(--paper)}
+
+/* 日の詳細・ランキング */
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.rg{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.rg:first-of-type{border-top:0}
+.tg{font-size:11px;border-left:4px solid var(--c,#999);padding-left:6px}
+.rk{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 10px;margin-bottom:6px}
+.rk .t{font-weight:700;font-size:14px}
+.rk .t em{font-style:normal;font:700 13px var(--serif);margin-left:6px}
+.rkw{display:flex;gap:6px;margin-bottom:6px}
+.rkw .rk{flex:1;width:auto;min-width:0;margin-bottom:0}
+.star{flex:0 0 40px;border:1px solid var(--line);background:var(--card);border-radius:6px;display:flex;align-items:center;justify-content:center;padding:0}
+.star.on{background:var(--ink);color:var(--paper)}
+.star.on svg{fill:currentColor}
+.gcard{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 10px;margin-bottom:6px}
+.gcard b{font-size:14px}
+.gcard.on{outline:2.5px solid var(--ink);outline-offset:1px}
+.tabs.sub{margin-top:12px;margin-bottom:10px}
+.steps{display:flex;list-style:none;margin:0 0 4px;padding:0}
+.steps li{flex:1;text-align:center;font-size:10.5px;line-height:1.3;color:var(--mute);padding:4px 1px 4px;border-bottom:3px solid var(--line)}
+.steps li .no{display:block;font:700 13px var(--serif);height:19px}
+.steps li.done{color:var(--ink);border-bottom-color:var(--mute)}
+.steps li.cur{color:var(--ink);font-weight:700;border-bottom-color:var(--ink)}
+.steps li svg.ic{width:14px;height:14px;vertical-align:-2px}
+.stepnote{margin:2px 0 12px}
+.bar{display:grid;grid-template-columns:repeat(24,1fr);gap:1px;height:15px;margin-top:3px}
+.bar i{background:rgba(0,0,0,.07)}
+.bar i.s{background:rgba(var(--ai),.2)}
+.bar i.m{background:rgba(var(--ai),.5)}
+.bar i.a{background:rgb(var(--ai))}
+.ax{display:flex;justify-content:space-between;font-size:9px;color:var(--mute)}
+.mem{margin-bottom:10px}
+.mem .nm{font-size:12px;font-weight:700}
+.stepper{display:inline-flex;align-items:center;gap:6px}
+.stepper button{width:26px;height:26px;border:1px solid var(--line);background:var(--card);border-radius:6px;padding:0;display:flex;align-items:center;justify-content:center}
+input.tx{background:#fff;border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-width:0}
+details summary{cursor:pointer;font-weight:700;font-size:13px}
+
+/* 確定バー：画面で唯一、朱を使う */
+.commit{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:3px solid var(--ink);padding:9px 14px calc(9px + env(safe-area-inset-bottom));z-index:5}
+.commit .in{max-width:520px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.commit .msg{flex:1;font-size:12px;line-height:1.4}
+.commit .msg b{font-size:14px}
+.go{background:var(--shu);color:var(--shu-ink);border:0;border-radius:6px;padding:9px 20px;font-weight:700;font-size:15px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:7px 14px;border-radius:6px;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:88vw;z-index:9;word-break:break-all}
+#toast.show{opacity:.95}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><h1>暇時間シェア</h1><div class="seg" id="modesw"><button data-act="mode" data-v="guest">ゲスト</button><button data-act="mode" data-v="login">ログイン済</button></div></header>
+  <p class="segnote">表示の切り替えは、たたき台でだけ使います</p>
+  <nav class="tabs" id="tabs"><button data-act="tab" data-v="my">マイカレンダー</button><button data-act="tab" data-v="grp">グループ</button></nav>
+
+  <section id="v-edit">
+    <div id="edit-head"></div>
+    <div class="sec">
+      <h2>スタンプ</h2>
+      <div class="pal" id="pal"></div>
+      <div id="ed"></div>
+    </div>
+    <div class="sec">
+      <div id="my-cal"></div>
+      <p class="hint" id="my-hint"></p>
+    </div>
+    <div class="sec card" id="my-day"></div>
+  </section>
+
+  <section id="v-grp">
+    <div id="g-view"></div>
+    <div class="sec">
+      <h2>グループのページを作る</h2>
+      <div class="row">
+        <input class="tx" type="text" id="g-name" placeholder="例：週末あそび部" maxlength="24" style="flex:1;min-width:140px">
+        <button class="btn ink" data-act="gcreate">作る</button>
+      </div>
+      <div id="g-created"></div>
+      <div id="g-list" style="margin-top:12px"></div>
+      <p class="hint">リンクの共有とDiscordログインは、保存先をつないだあとに使えます。いまは同じ端末の中で、リンクを開いて試せます。</p>
+    </div>
+  </section>
+</div>
+
+<div class="commit" id="commit" hidden><div class="in"><div class="msg" id="commit-msg"></div><button class="btn sm" data-act="discard">破棄</button><button class="go" data-act="commit">確定</button></div></div>
+<div id="toast"></div>
+
+<script>
+/* ===== 基本 ===== */
+const WD=['日','月','火','水','木','金','土'];
+const CONF='予定確定', KEY='himajikan-proto-v1';
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);};
+const addDays=(s,n)=>{const t=parse(s);t.setDate(t.getDate()+n);return ymd(t);};
+const dayDiff=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const fmtD=s=>{const t=parse(s);return (t.getMonth()+1)+'/'+t.getDate()+'('+WD[t.getDay()]+')';};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rid=()=>Math.random().toString(36).slice(2,8);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const base=new Date();base.setHours(0,0,0,0);
+const TODAY=ymd(base);
+const lim=new Date(base);lim.setMonth(lim.getMonth()+3);
+const LIMIT=ymd(lim);
+const NDAYS=dayDiff(TODAY,LIMIT)+1, NH=NDAYS*24;
+const endLabel=(s,dur)=>{const e=s+dur;return e<=24?e+'時':'翌'+(e-24)+'時';};
+const IC={
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  eraser:'<path d="M4 16l8-9 8 6-5 6H8z"/><path d="M9 19h11"/>',
+  left:'<path d="M14 6l-6 6 6 6"/>',
+  right:'<path d="M10 6l6 6-6 6"/>',
+  minus:'<path d="M5 12h14"/>',
+  pen:'<path d="M5 19l1-4 9-9 3 3-9 9z"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7"/>',
+  star:'<path d="M12 4l2.4 5 5.4.7-4 3.7 1 5.4L12 16.2 7.2 18.8l1-5.4-4-3.7 5.4-.7z"/>',
+  copy:'<rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 011-1h9"/>'
+};
+const ic=n=>'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'+IC[n]+'</svg>';
+
+/* ===== 状態 ===== */
+const TAGPAL=['#4a7c59','#b8892a','#7b5e92','#3a8a96','#8c6a4a','#6f6a60'];
+const defaultStamps=()=>[
+  {id:'s'+rid(),s:13,dur:4,tag:'おでかけOK'},
+  {id:'s'+rid(),s:19,dur:4,tag:'オンライン'},
+  {id:'s'+rid(),s:22,dur:4,tag:'オンライン'},
+  {id:'s'+rid(),s:13,dur:4,tag:CONF}
+];
+/* S.stamps/pub/draft＝ログイン済みの「自分のカレンダー」（グループをまたいで使える）
+   g.guest＝ゲストの入力。そのグループ限り */
+let S={stamps:defaultStamps(),pub:{},draft:{},groups:[],tagColors:{},mode:'guest'};
+try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.stamps){Object.assign(S,j);}}catch(e){}
+S.stamps.forEach(x=>{delete x.name;});
+S.draft=clone(S.pub);
+S.groups.forEach(g=>{
+  g.tags=Array.isArray(g.tags)?g.tags:[];g.tagsDraft=g.tags.slice();g.demo=+g.demo||0;g.cands=Array.isArray(g.cands)?g.cands:[];
+  if(g.guest){g.guest.pub=g.guest.pub||{};g.guest.draft=clone(g.guest.pub);g.guest.stamps=g.guest.stamps||defaultStamps();g.guest.stamps.forEach(x=>{delete x.name;});}
+});
+const U={tab:'my',sel:null,selDay:null,myM:0,gM:0,gid:null,gDay:null,edit:null,missing:null,editing:false,created:null,mgmt:false,delArm:null};
+if(S.mode!=='login') S.mode='guest';
+function save(){try{localStorage.setItem(KEY,JSON.stringify({stamps:S.stamps,pub:S.pub,draft:S.draft,groups:S.groups,tagColors:S.tagColors,mode:S.mode}));}catch(e){}}
+const G=()=>S.groups.find(x=>x.id===U.gid)||null;
+function H(){ /* いま編集しているカレンダー */
+  if(S.mode==='guest'){const g=G();if(!g)return null;if(!g.guest)g.guest={name:'',stamps:defaultStamps(),pub:{},draft:{}};return g.guest;}
+  return S;
+}
+function tagColor(t){
+  if(t===CONF) return '#9a9487';
+  if(!S.tagColors[t]){S.tagColors[t]=TAGPAL[Object.keys(S.tagColors).length%TAGPAL.length];}
+  return S.tagColors[t];
+}
+const tagsIn=slots=>{const s=new Set();Object.values(slots).forEach(a=>a.forEach(t=>{if(t)s.add(t);}));return s;};
+const allTags=()=>{const h=H();if(!h)return[];return [...new Set([...h.stamps.map(x=>x.tag),...tagsIn(h.draft),...tagsIn(h.pub)])].filter(Boolean);};
+const linkOf=id=>location.href.split('#')[0]+'#g-'+id;
+
+/* ===== スロット（日付×0〜23時）。スタンプは「塗る」操作 ===== */
+function targets(date,s,dur){
+  const out=[];
+  for(let k=0;k<dur;k++){
+    const a=s+k, d=addDays(date,Math.floor(a/24));
+    if(d>LIMIT) continue;
+    out.push([d,a%24]);
+  }
+  return out;
+}
+function paint(slots,date,s,dur,tag){
+  const ts=targets(date,s,dur);
+  if(!ts.length) return;
+  const same=ts.every(([d,h])=>slots[d]&&slots[d][h]===tag);
+  ts.forEach(([d,h])=>{
+    if(!slots[d]) slots[d]=Array(24).fill(null);
+    slots[d][h]=same?null:tag;
+  });
+  prune(slots);
+}
+function prune(slots){Object.keys(slots).forEach(d=>{if(slots[d].every(x=>!x)) delete slots[d];});}
+function ranges(arr){
+  const out=[];let h=0;
+  while(h<24){
+    if(!arr[h]){h++;continue;}
+    let e=h+1;while(e<24&&arr[e]===arr[h])e++;
+    out.push({s:h,e,tag:arr[h]});h=e;
+  }
+  return out;
+}
+function mergeSlots(into,from){ /* from の空きを into に重ねる（ゲスト分の取り込み用） */
+  Object.keys(from).forEach(d=>{
+    if(!into[d]) into[d]=Array(24).fill(null);
+    from[d].forEach((t,h)=>{if(t) into[d][h]=t;});
+  });
+  prune(into);
+}
+const daysChanged=h=>{
+  if(!h) return 0;
+  const ks=new Set([...Object.keys(h.draft),...Object.keys(h.pub)]);let n=0;
+  ks.forEach(k=>{if(JSON.stringify(h.draft[k]||null)!==JSON.stringify(h.pub[k]||null))n++;});
+  return n;
+};
+const changedDays=()=>daysChanged(H());
+const tagsDirty=()=>S.mode==='login'?S.groups.filter(g=>JSON.stringify([...g.tags].sort())!==JSON.stringify([...g.tagsDraft].sort())).length:0;
+
+/* ===== マッチ計算（確定済みのデータから、表示のたびに計算） ===== */
+function timeline(slots,tagSet){
+  const a=Array(NH).fill(null);
+  for(let i=0;i<NDAYS;i++){
+    const arr=slots[addDays(TODAY,i)];
+    if(!arr) continue;
+    for(let h=0;h<24;h++){const t=arr[h];if(t&&tagSet.has(t)) a[i*24+h]=t;}
+  }
+  return a;
+}
+function calc(ms){
+  const cnt=Array(NH).fill(0), who=Array.from({length:NH},()=>[]);
+  ms.forEach((m,i)=>m.av.forEach((t,h)=>{if(t!==null){cnt[h]++;who[h].push(i);}}));
+  return {cnt,who};
+}
+function segments(c){
+  const out=[];let h=0;
+  while(h<NH){
+    const w=c.who[h];
+    if(w.length<2){h++;continue;}
+    const key=w.join(',');let e=h+1;
+    while(e<NH&&c.who[e].join(',')===key) e++;
+    out.push({s:h,e,idx:w.slice()});h=e;
+  }
+  return out;
+}
+function segLabel(sg){
+  const di=Math.floor(sg.s/24), sh=sg.s%24, eh=sg.e-di*24;
+  return {date:addDays(TODAY,di),text:eh<=24?sh+'〜'+eh+'時':sh+'時〜翌'+(eh-24)+'時'};
+}
+function rank(ms,c){
+  const segs=segments(c);
+  segs.sort((a,b)=>b.idx.length-a.idx.length||(b.e-b.s)-(a.e-a.s)||a.s-b.s);
+  return segs;
+}
+
+/* デモメンバー（見え方確認用。毎回同じ顔ぶれ） */
+const DEMO_NAMES=['ミサキ','ケンタ','ハルカ','ソウタ','リナ','タクミ','ユイ','ダイキ','ナナ'];
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function demoMember(gid,k){
+  let seed=0;for(const ch of (gid+k)) seed=(seed*31+ch.charCodeAt(0))|0;
+  const r=rng(seed), slots={};
+  const pats=[[13,4],[10,8],[19,4],[22,5],[9,6],[15,3]];
+  for(let n=0;n<26;n++){
+    const d=addDays(TODAY,Math.floor(r()*NDAYS));
+    const p=pats[Math.floor(r()*pats.length)];
+    paint(slots,d,p[0],p[1],r()<.7?'おでかけOK':'オンライン');
+  }
+  return {name:DEMO_NAMES[k],av:timeline(slots,new Set(['おでかけOK','オンライン']))};
+}
+function myShare(g){ /* 自分の「確定済み」の空きと、このグループに見せるタグ */
+  if(S.mode==='guest'){
+    const gh=g.guest||{pub:{},name:''};
+    const tags=new Set([...tagsIn(gh.pub)].filter(t=>t!==CONF));
+    return {name:gh.name||'あなた',slots:gh.pub,tags};
+  }
+  return {name:'あなた',slots:S.pub,tags:new Set(g.tags)};
+}
+function groupMembers(g){
+  const me=myShare(g);
+  const ms=[{name:me.name,me:true,av:timeline(me.slots,me.tags),shared:me.tags.size>0}];
+  for(let k=0;k<g.demo;k++) ms.push(demoMember(g.id,k));
+  return ms;
+}
+
+/* ===== 描画 ===== */
+const $=s=>document.querySelector(s);
+let tT=null;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('show'),2400);}
+function calHTML(kind,off,cell){
+  const f=new Date(base.getFullYear(),base.getMonth()+off,1), y=f.getFullYear(), m=f.getMonth();
+  const dim=new Date(y,m+1,0).getDate();
+  let h='<div class="mh"><div><span class="m">'+(m+1)+'<small>月</small></span><span class="y">'+y+'</span></div><div class="nav">'
+   +'<button class="nb" data-act="'+kind+'nav" data-v="-1"'+(off<=0?' disabled':'')+' aria-label="前の月">'+ic('left')+'</button>'
+   +'<button class="nb" data-act="'+kind+'nav" data-v="1"'+(off>=3?' disabled':'')+' aria-label="次の月">'+ic('right')+'</button></div></div>';
+  h+='<div class="grid wd">'+WD.map(w=>'<span>'+w+'</span>').join('')+'</div><div class="grid">';
+  for(let i=0;i<f.getDay();i++) h+='<i class="blank"></i>';
+  for(let d=1;d<=dim;d++){const s=ymd(new Date(y,m,d));h+=cell(s,d,s<TODAY||s>LIMIT);}
+  return h+'</div>';
+}
+function renderPal(){
+  const h=H();if(!h)return;
+  let out=h.stamps.map(s=>'<button class="stp'+(U.sel===s.id?' on':'')+'" style="--c:'+tagColor(s.tag)+'" data-act="pick" data-id="'+s.id+'"><b>'+esc(s.tag)+'</b><span>'+s.s+'時〜'+endLabel(s.s,s.dur)+'</span></button>').join('');
+  out+='<button class="stp ghost'+(U.sel==='erase'?' on':'')+'" data-act="pick" data-id="erase">'+ic('eraser')+'<span>消す</span></button>';
+  out+='<button class="stp ghost" data-act="newstamp">'+ic('plus')+'<span>追加</span></button>';
+  $('#pal').innerHTML=out;
+  const cur=h.stamps.find(s=>s.id===U.sel);
+  const ed=$('#ed');
+  if(U.edit){
+    const e=U.edit;
+    const so=Array.from({length:24},(_,i)=>'<option value="'+i+'"'+(i===e.s?' selected':'')+'>'+i+'時</option>').join('');
+    const dopt=Array.from({length:24},(_,i)=>'<option value="'+(i+1)+'"'+(i+1===e.dur?' selected':'')+'>'+(i+1)+'時間</option>').join('');
+    const chips=allTags().map(t=>'<button class="chip" style="--c:'+tagColor(t)+'" data-act="edtag" data-t="'+esc(t)+'">'+esc(t)+'</button>').join('');
+    ed.innerHTML='<div class="ed"><label>名前（そのままタグになります）</label><input type="text" id="e-tag" maxlength="14" value="'+esc(e.tag)+'" placeholder="例：おでかけOK">'
+      +'<div class="chips">'+chips+'</div>'
+      +'<div class="two"><div><label>開始</label><select id="e-s">'+so+'</select></div><div><label>長さ</label><select id="e-d">'+dopt+'</select></div></div>'
+      +'<div class="end" id="e-end"></div>'
+      +'<div class="row" style="margin-top:10px"><button class="btn ink" data-act="edsave">保存</button><button class="btn" data-act="edclose">閉じる</button>'
+      +(e.id?'<span style="flex:1"></span><button class="btn" data-act="eddel">削除</button>':'')+'</div></div>';
+    updEnd();
+  } else if(cur){
+    ed.innerHTML='<div class="row" style="margin-top:2px"><span class="mute">「'+esc(cur.tag)+'」で日付をタップ。もう一度タップすると消えます。</span><button class="btn sm" data-act="editcur">'+ic('pen')+' 編集</button></div>';
+  } else if(U.sel==='erase'){
+    ed.innerHTML='<p class="hint" style="margin-top:2px">日付をタップすると、その日のスタンプをまとめて消します。</p>';
+  } else {
+    ed.innerHTML='<p class="hint" style="margin-top:2px">スタンプを選んで、空いている日をタップしていきます。</p>';
+  }
+}
+function updEnd(){
+  const el=$('#e-end');if(!el)return;
+  const s=+$('#e-s').value,d=+$('#e-d').value;
+  el.textContent=s+'時 〜 '+endLabel(s,d)+'（'+d+'時間）';
+}
+function renderEdit(){
+  const h=H();if(!h)return;
+  const g=G(),ctx=U.editing&&g;
+  $('#edit-head').innerHTML=ctx?grpHead(g)+subTabs(true)+stepsHTML(g)+(S.mode==='login'?sharePanel(g):''):'';
+  renderPal();
+  $('#my-cal').innerHTML=calHTML('my',U.myM,(d,n,dis)=>{
+    const rs=(h.draft[d]?ranges(h.draft[d]):[]);
+    const lab=rs.slice(0,2).map(r=>'<small style="color:'+tagColor(r.tag)+'">'+r.s+'-'+r.e+'</small>').join('')+(rs.length>2?'<small>+'+(rs.length-2)+'</small>':'');
+    return '<button class="day'+(dis?' dis':'')+(d===TODAY?' today':'')+(d===U.selDay?' sel':'')+'" data-act="day" data-d="'+d+'"'+(dis?' disabled':'')+'><span class="n">'+n+'</span>'+lab+'</button>';
+  });
+  $('#my-hint').textContent=(ctx?'確定すると、「'+g.name+'」のページに反映されます。':'確定するまで、グループには見えません。')+'表示は3か月先（'+fmtD(LIMIT)+'）までです。';
+  renderDay();
+}
+function renderDay(){
+  const h=H(),el=$('#my-day'),d=U.selDay;
+  if(!h||!d){el.innerHTML='<span class="mute">日付をタップすると、その日の空き時間がここに並びます。</span>';return;}
+  const rs=h.draft[d]?ranges(h.draft[d]):[];
+  let out='<h2>'+fmtD(d)+'</h2>';
+  if(!rs.length) out+='<span class="mute">この日はまだ空きがありません。</span>';
+  rs.forEach((r,i)=>{out+='<div class="rg"><b>'+r.s+'〜'+r.e+'時</b><span class="tg" style="--c:'+tagColor(r.tag)+'">'+esc(r.tag)+'</span><span style="flex:1"></span><button class="btn sm" data-act="rdel" data-i="'+i+'">消す</button></div>';});
+  el.innerHTML=out;
+}
+function renderCommit(){
+  const n=changedDays(),t=tagsDirty(),bar=$('#commit');
+  bar.hidden=!(n>0||t>0);
+  const parts=[];if(n)parts.push(n+'日分');if(t)parts.push('共有タグ '+t+'件');
+  $('#commit-msg').innerHTML='<b>未反映の変更 '+parts.join('・')+'</b><br><span class="mute">確定すると、グループのページに反映されます</span>';
+}
+function guestGate(g){
+  const old=(g.guest&&g.guest.nameOld)||'';
+  return '<div class="card" style="margin-top:10px"><h2>ユーザー名を入力</h2><p class="mute" style="margin:0 0 8px">グループのみんなに表示される名前です。</p><div class="row"><input class="tx" type="text" id="g-uname" maxlength="12" placeholder="例：ワタシノ" value="'+esc(old)+'" style="flex:1;min-width:120px"><button class="btn ink" data-act="gname">入る</button></div></div>';
+}
+function grpHead(g){
+  const guest=S.mode==='guest';
+  return '<div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 style="margin:0;font-size:19px">'+esc(g.name)+'</h2><span class="mute">'+(1+g.demo)+'人（うちデモ'+g.demo+'人）'+(guest&&g.guest&&g.guest.name?' ・ あなた：'+esc(g.guest.name)+' <a href="#" data-act="rename" style="color:inherit">変更</a>':'')+'</span></div><button class="btn sm" data-act="gcopy" data-id="'+g.id+'">リンクをコピー</button></div>';
+}
+function subTabs(editing){
+  return '<nav class="tabs sub"><button class="'+(editing?'on':'')+'" data-act="gtab" data-v="in">入力する</button><button class="'+(editing?'':'on')+'" data-act="gtab" data-v="view">グループページ</button></nav>';
+}
+function stepsHTML(g){
+  const guest=S.mode==='guest',h=H(),d=[];
+  d[0]=guest?!!(g.guest&&g.guest.name):true;
+  d[1]=d[0]&&!!h&&h.stamps.length>0;
+  d[2]=d[1]&&!!h&&(Object.keys(h.draft).length>0||Object.keys(h.pub).length>0);
+  d[3]=d[2]&&changedDays()===0&&tagsDirty()===0&&Object.keys(h.pub).length>0;
+  d[4]=d[3]&&groupMembers(g)[0].av.some(x=>x!==null);
+  const cur=d.findIndex(x=>!x);
+  const labels=[guest?'ユーザー名':'ユーザー名（省略）','スタンプを作る','カレンダーに押す','確定','ページに表示'];
+  const notes=[
+    'まず、グループのみんなに見せるユーザー名を入れます。',
+    '「追加」から、空き時間のスタンプを作ります。',
+    'スタンプを選んで、空いている日をタップします。'+(guest?'':'登録済みの暇を、タグで選んで反映することもできます。'),
+    '画面下の「確定」を押すと、グループに反映されます。',
+    '「グループページ」のタブで、みんなとの重なりを見られます。'
+  ];
+  const li=labels.map((t,k)=>'<li class="'+(d[k]?'done':'')+(k===cur?' cur':'')+'"><span class="no">'+(d[k]?ic('check'):(k+1))+'</span>'+t+'</li>').join('');
+  return '<ol class="steps">'+li+'</ol><p class="stepnote mute">'+(cur<0?'入力は、すべて終わっています。':'いま：'+notes[cur])+'</p>';
+}
+function sharePanel(g){
+  const tags=[...new Set([...tagsIn(S.pub),...tagsIn(S.draft),...g.tagsDraft])];
+  return '<div class="card" style="margin-bottom:14px"><h2>登録済みの暇から選ぶ</h2><p class="mute" style="margin:0">選んだ名前の暇だけが、このグループに反映されます。変更は、確定すると反映されます。</p><div class="chips">'
+    +(tags.map(t=>'<button class="chip'+(g.tagsDraft.includes(t)?' on':'')+'" style="--c:'+tagColor(t)+'" data-act="gtag" data-t="'+esc(t)+'">'+esc(t)+'</button>').join('')||'<span class="mute">登録済みの暇がありません。下のスタンプを押して入力します。</span>')
+    +'</div><p class="hint">選ばなかったものは、見せず、重なりの判定にも使いません。</p></div>';
+}
+const candKey=sg=>segLabel(sg).date+'|'+(sg.s%24)+'|'+(sg.e-sg.s);
+function tagBreak(sg,ms){
+  const tc={};
+  sg.idx.forEach(i=>{new Set(ms[i].av.slice(sg.s,sg.e)).forEach(t=>{if(t)tc[t]=(tc[t]||0)+1;});});
+  return Object.entries(tc).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([t,k])=>t+'×'+k);
+}
+function candLine(sg,ms,n,mark){
+  const L=segLabel(sg),dur=sg.e-sg.s;
+  const who=sg.idx.map(i=>ms[i].name).join('、');
+  const miss=ms.map((m,i)=>sg.idx.includes(i)?null:m.name).filter(Boolean);
+  const tg=tagBreak(sg,ms).join('・');
+  return mark+' '+fmtD(L.date)+' '+L.text+'（'+dur+'時間・'+sg.idx.length+'/'+n+'人：'+who+'）'+(miss.length?'あと：'+miss.join('、'):'全員揃います')+(tg?' ['+tg+']':'');
+}
+function copyText(t,okMsg){
+  const fb=()=>{try{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast(okMsg);}catch(e){toast('コピーできませんでした');}};
+  try{navigator.clipboard.writeText(t).then(()=>toast(okMsg),fb);}catch(e){fb();}
+}
+function groupSummary(g){
+  const ms=groupMembers(g),c=calc(ms);let days=0;
+  for(let i=0;i<NDAYS;i++){
+    let any=false;
+    for(let m=0;m<ms.length&&!any;m++){for(let k=0;k<24;k++){if(ms[m].av[i*24+k]!==null){any=true;break;}}}
+    if(any)days++;
+  }
+  return {n:ms.length,days,ov:segments(c).length};
+}
+function renderGroups(){
+  $('#g-list').innerHTML=S.groups.map(g=>{const s=groupSummary(g);return '<button class="gcard'+(g.id===U.gid?' on':'')+'" data-act="gopen" data-id="'+g.id+'"><b>'+esc(g.name)+'</b><div class="mute">'+s.n+'人 ・ 登録のある日 '+s.days+'日 ・ 重なり '+s.ov+'件</div></button>';}).join('')||'<span class="mute" style="margin-top:8px;display:block">まだグループのページがありません。</span>';
+  const cr=S.groups.find(x=>x.id===U.created);
+  $('#g-created').innerHTML=cr?'<div class="card" style="margin-top:10px"><b>「'+esc(cr.name)+'」のページができました</b><p class="mute" style="margin:4px 0 6px">このリンクをメンバーに送ります。</p><div class="code">'+esc(linkOf(cr.id))+'</div><div class="row" style="margin-top:8px"><button class="btn" data-act="gcopy" data-id="'+cr.id+'">リンクをコピー</button><button class="btn ink" data-act="gopen" data-id="'+cr.id+'">このリンクから入る</button></div></div>':'';
+  const el=$('#g-view'),g=G();
+  if(!g){el.innerHTML=U.missing?'<div class="sec card">このリンクのグループは、この端末には見つかりません。たたき台では、この端末で作ったグループだけ開けます。</div>':'';return;}
+  const guest=S.mode==='guest';
+  const head=grpHead(g);
+  if(guest&&!(g.guest&&g.guest.name)){el.innerHTML='<div class="sec">'+head+stepsHTML(g)+guestGate(g)+'</div>';return;}
+
+  const ms=groupMembers(g),n=ms.length,c=calc(ms);
+  let h='<div class="sec">'+head+subTabs(false);
+  if(!guest&&g.guest&&!g.guest.claimed&&(Object.keys(g.guest.pub).length||Object.keys(g.guest.draft).length)){
+    h+='<div class="card" style="margin-top:8px"><b>ゲストで入れた空きが、このグループにあります</b><p class="mute" style="margin:4px 0 8px">自分のカレンダーに取り込めます（取り込んだあと、確定すると反映されます）。</p><button class="btn" data-act="claim">自分のカレンダーに取り込む</button></div>';
+  }
+  if(!ms[0].shared) h+='<div class="card" style="margin-top:8px">あなたの空きは、まだこのグループに共有されていません。「入力する」のタブから入れられます。</div>';
+  h+='</div>';
+
+  h+='<div class="sec">'+calHTML('g',U.gM,(d,dn,dis)=>{
+    let mx=0,best='';
+    if(!dis){
+      const i=dayDiff(TODAY,d);
+      for(let k=0;k<24;k++)mx=Math.max(mx,c.cnt[i*24+k]);
+      if(mx>=2){
+        let bs=-1,bl=0;
+        for(let k=0;k<24;k++){
+          if(c.cnt[i*24+k]===mx){
+            let e=k;while(i*24+e<NH&&c.cnt[i*24+e]===mx)e++;
+            if(e-k>bl){bl=e-k;bs=k;}
+            k=e-1;
+          }
+        }
+        const be=bs+bl;best=bs+'-'+(be<=24?be:'翌'+(be-24));
+      }
+    }
+    const lv=mx>=2?Math.min(4,Math.ceil(4*mx/n)):0, all=mx>=2&&mx===n;
+    return '<button class="day'+(dis?' dis':'')+(lv?' l'+lv:'')+(all?' all':'')+(d===TODAY?' today':'')+(d===U.gDay?' sel':'')+'" data-act="gday" data-d="'+d+'"'+(dis?' disabled':'')+'><span class="n">'+dn+'</span>'+(lv?'<small>'+mx+'人</small><small>'+best+'</small>':'')+'</button>';
+  })+'<p class="hint">2人以上が1時間以上重なる日だけ色がつきます。濃いほど多く揃い、下の時間は、いちばん多く揃う時間帯です。太い枠は全員揃う日です。</p></div>';
+
+  const rk=rank(ms,c),cands=g.cands||[],okC=rk.filter(sg=>cands.includes(candKey(sg)));
+  h+='<div class="sec"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">揃う人数の多い順</h2>'+(rk.length?'<button class="btn sm" data-act="gcandcopy">'+ic('copy')+' '+(okC.length?'候補をコピー（'+okC.length+'件）':'上位5件をコピー')+'</button>':'')+'</div>';
+  if(n<2) h+='<span class="mute">ほかのメンバーが入ると、重なる日時が出ます（たたき台では、下の「デモのメンバー」で足せます）。</span>';
+  else if(!rk.length) h+='<span class="mute">いまは1時間以上重なる日時がありません。</span>';
+  rk.slice(0,8).forEach(sg=>{
+    const L=segLabel(sg),k=candKey(sg),on=cands.includes(k),miss=ms.map((m,i)=>sg.idx.includes(i)?null:m.name).filter(Boolean);
+    const tg=tagBreak(sg,ms).map(esc).join('　');
+    h+='<div class="rkw"><button class="rk" data-act="grank" data-d="'+L.date+'"><span class="t">'+fmtD(L.date)+' '+L.text+'<em>'+sg.idx.length+'/'+n+'人</em></span>'
+      +'<div class="mute">'+(miss.length?'あと：'+miss.slice(0,3).map(esc).join('、')+(miss.length>3?' ほか'+(miss.length-3)+'人':''):'全員揃う')+'　／　'+tg+'</div></button>'
+      +'<button class="star'+(on?' on':'')+'" data-act="gcand" data-k="'+esc(k)+'" aria-pressed="'+on+'" aria-label="候補にする">'+ic('star')+'</button></div>';
+  });
+  if(rk.length) h+='<p class="hint">右の星を押すと候補になります。「候補をコピー」で、Discordに貼れる文面ができます。</p>';
+  h+='</div>';
+
+  if(U.gDay){
+    const i=dayDiff(TODAY,U.gDay);let any=false,body='';const none=[];
+    ms.forEach(m=>{
+      const vis=Array.from({length:24},(_,k)=>m.av[i*24+k]);
+      if(!vis.some(Boolean)){none.push(m.name);return;}
+      any=true;
+      const rs=ranges(vis).map(r=>r.s+'〜'+r.e+'時 '+esc(r.tag)).join(' ／ ');
+      body+='<div class="mem"><div class="nm">'+esc(m.name)+'</div><div class="bar">'+vis.map((t,k)=>'<i'+(t?(c.cnt[i*24+k]===n?' class="a"':(c.cnt[i*24+k]>=2?' class="m"':' class="s"')):'')+'></i>').join('')+'</div><div class="ax"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div><div class="mute">'+rs+'</div></div>';
+    });
+    h+='<div class="sec card"><h2>'+fmtD(U.gDay)+' の空き</h2>'+(any?body+(none.length?'<p class="mute" style="margin:0 0 6px">この日の空きなし：'+none.map(esc).join('、')+'</p>':'')+'<p class="hint" style="margin:0">薄い色は1人だけの空き、濃い色は2人以上が重なる時間、いちばん濃い色は全員が揃う時間です。</p>':'<span class="mute">この日に空きを入れている人はいません。</span>')+'</div>';
+  }
+  const arm=U.delArm===g.id;
+  h+='<details class="sec card" id="mgmt"'+(U.mgmt?' open':'')+'><summary>デモのメンバーと、グループの管理</summary><div class="row" style="margin-top:10px"><span class="mute">デモのメンバー</span><span class="stepper"><button data-act="gdemo" data-v="-1" aria-label="減らす">'+ic('minus')+'</button><b>'+g.demo+'人</b><button data-act="gdemo" data-v="1" aria-label="増やす">'+ic('plus')+'</button></span><span style="flex:1"></span><button class="btn sm" data-act="gdel">'+(arm?'本当に消す？（もう一度押すと消えます）':'グループを消す')+'</button></div></details>';
+  el.innerHTML=h;
+}
+function renderAll(){
+  const login=S.mode==='login', g=G();
+  $('#tabs').hidden=!login;
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===U.tab));
+  document.querySelectorAll('#modesw button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.mode));
+  const showEdit=login?(U.tab==='my'||(U.tab==='grp'&&U.editing&&!!g)):(U.editing&&!!g);
+  $('#v-edit').hidden=!showEdit;$('#v-grp').hidden=showEdit;
+  renderEdit();renderGroups();renderCommit();
+}
+
+/* ===== 操作 ===== */
+function act(a,ds){
+  if(a!=='gdel')U.delArm=null;
+  if(a==='mode'){S.mode=ds.v;U.editing=false;U.sel=null;U.edit=null;U.tab=(ds.v==='login'&&!U.gid)?'my':'grp';save();renderAll();return;}
+  if(a==='tab'){U.tab=ds.v;U.editing=false;U.sel=null;U.edit=null;renderAll();return;}
+  if(a==='mynav'){U.myM=Math.max(0,Math.min(3,U.myM+ +ds.v));renderEdit();return;}
+  if(a==='gnav'){U.gM=Math.max(0,Math.min(3,U.gM+ +ds.v));renderGroups();return;}
+  if(a==='gtab'){U.editing=(ds.v==='in');U.tab='grp';U.sel=null;U.edit=null;renderAll();window.scrollTo(0,0);return;}
+  if(a==='pick'){U.sel=U.sel===ds.id?null:ds.id;U.edit=null;renderPal();return;}
+  if(a==='newstamp'){U.edit={id:null,s:13,dur:4,tag:''};renderPal();return;}
+  if(a==='editcur'){const s=H().stamps.find(x=>x.id===U.sel);if(s){U.edit=Object.assign({},s);renderPal();}return;}
+  if(a==='edclose'){U.edit=null;renderPal();return;}
+  if(a==='edtag'){$('#e-tag').value=ds.t;return;}
+  if(a==='eddel'){const h=H();h.stamps=h.stamps.filter(x=>x.id!==U.edit.id);if(U.sel===U.edit.id)U.sel=null;U.edit=null;save();renderAll();return;}
+  if(a==='edsave'){
+    const h=H(),tag=$('#e-tag').value.trim();
+    if(!tag){toast('名前を入れてください（例：おでかけOK）');return;}
+    const rec={s:+$('#e-s').value,dur:+$('#e-d').value,tag};
+    if(U.edit.id){const x=h.stamps.find(z=>z.id===U.edit.id);Object.assign(x,rec);}
+    else{const id='s'+rid();h.stamps.push(Object.assign({id},rec));U.sel=id;}
+    U.edit=null;save();renderAll();return;
+  }
+  if(a==='day'){
+    const h=H();U.selDay=ds.d;
+    if(U.sel==='erase'){delete h.draft[ds.d];}
+    else if(U.sel){const s=h.stamps.find(x=>x.id===U.sel);if(s)paint(h.draft,ds.d,s.s,s.dur,s.tag);}
+    else toast('先にスタンプを選んでください');
+    save();renderEdit();renderCommit();return;
+  }
+  if(a==='rdel'){
+    const h=H(),rs=ranges(h.draft[U.selDay]||[]),r=rs[+ds.i];
+    if(r){for(let k=r.s;k<r.e;k++)h.draft[U.selDay][k]=null;prune(h.draft);save();renderEdit();renderCommit();}
+    return;
+  }
+  if(a==='discard'){
+    const h=H();if(h)h.draft=clone(h.pub);
+    S.groups.forEach(g=>{g.tagsDraft=g.tags.slice();});
+    save();renderAll();toast('未反映の変更を破棄しました');return;
+  }
+  if(a==='commit'){
+    const h=H(),n=changedDays();
+    if(h)h.pub=clone(h.draft);
+    if(S.mode==='login')S.groups.forEach(g=>{g.tags=g.tagsDraft.slice();});
+    const back=U.editing;U.editing=false;
+    save();renderAll();if(back)window.scrollTo(0,0);
+    toast(back?'確定しました。グループのページに反映されています':'確定しました');return;
+  }
+  if(a==='gcreate'){
+    const name=$('#g-name').value.trim()||'新しいグループ';
+    const tg=[...tagsIn(S.pub)].filter(t=>t!==CONF);
+    const g={id:'g'+rid(),name,tags:tg,tagsDraft:tg.slice(),demo:0,cands:[],guest:null};
+    S.groups.push(g);U.created=g.id;$('#g-name').value='';save();renderGroups();return;
+  }
+  if(a==='gopen'){
+    U.gid=ds.id;U.gDay=null;U.missing=null;U.editing=false;U.sel=null;U.tab='grp';
+    if(U.created===ds.id)U.created=null;
+    setHash(ds.id);renderAll();window.scrollTo(0,0);return;
+  }
+  if(a==='gdel'){
+    if(U.delArm!==U.gid){U.delArm=U.gid;renderGroups();return;}
+    S.groups=S.groups.filter(x=>x.id!==U.gid);U.gid=null;U.delArm=null;setHash('');save();renderAll();return;
+  }
+  if(a==='gcand'){const g=G();g.cands=g.cands||[];const i=g.cands.indexOf(ds.k);if(i>=0)g.cands.splice(i,1);else g.cands.push(ds.k);save();renderGroups();return;}
+  if(a==='gcandcopy'){
+    const g=G(),ms=groupMembers(g),n=ms.length,rk=rank(ms,calc(ms));
+    const okC=rk.filter(sg=>(g.cands||[]).includes(candKey(sg)));
+    const list=okC.length?okC:rk.slice(0,5);
+    if(!list.length){toast('コピーできる日時がありません');return;}
+    copyText('暇時間シェア '+(okC.length?'候補':'上位候補')+'（'+g.name+'）\n'+list.map(sg=>candLine(sg,ms,n,okC.length?'★':'・')).join('\n'),'候補の文面をコピーしました');return;
+  }
+  if(a==='gcopy'){const l=linkOf(ds.id||U.gid);try{navigator.clipboard.writeText(l).then(()=>toast('リンクをコピーしました'),()=>toast(l));}catch(e){toast(l);}return;}
+  if(a==='gtag'){const g=G();const i=g.tagsDraft.indexOf(ds.t);if(i>=0)g.tagsDraft.splice(i,1);else g.tagsDraft.push(ds.t);save();renderEdit();renderCommit();return;}
+  if(a==='gdemo'){const g=G();g.demo=Math.max(0,Math.min(9,g.demo+ +ds.v));save();renderGroups();return;}
+  if(a==='gday'){U.gDay=ds.d;renderGroups();return;}
+  if(a==='grank'){
+    U.gDay=ds.d;const t=parse(ds.d);
+    U.gM=Math.max(0,Math.min(3,(t.getFullYear()-base.getFullYear())*12+t.getMonth()-base.getMonth()));
+    renderGroups();return;
+  }
+  if(a==='gname'){
+    const v=$('#g-uname').value.trim();if(!v){toast('ユーザー名を入れてください');return;}
+    const g=G();H();g.guest.name=v;delete g.guest.nameOld;save();renderGroups();return;
+  }
+  if(a==='rename'){const g=G();if(g&&g.guest){g.guest.nameOld=g.guest.name;g.guest.name='';save();renderGroups();}return;}
+  if(a==='claim'){claimGuest(G());return;}
+}
+function claimGuest(g){
+  if(!g||!g.guest) return;
+  const gs=g.guest;
+  mergeSlots(S.draft,gs.draft);
+  gs.stamps.forEach(st=>{if(!S.stamps.some(x=>x.tag===st.tag&&x.s===st.s&&x.dur===st.dur))S.stamps.push({id:'s'+rid(),s:st.s,dur:st.dur,tag:st.tag});});
+  tagsIn(gs.draft).forEach(t=>{if(t!==CONF&&!g.tagsDraft.includes(t))g.tagsDraft.push(t);});
+  g.guest={name:gs.name,stamps:[],pub:{},draft:{},claimed:true};
+  save();renderAll();toast('取り込みました。確定すると、グループに反映されます');
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){if(b.tagName==='A')e.preventDefault();act(b.dataset.act,b.dataset);}});
+document.addEventListener('toggle',e=>{if(e.target.id==='mgmt')U.mgmt=e.target.open;},true);
+document.addEventListener('change',e=>{if(e.target.id==='e-s'||e.target.id==='e-d')updEnd();});
+function setHash(id){try{history.replaceState(null,'',id?'#g-'+id:location.pathname+location.search);}catch(e){}}
+function readHash(){
+  const m=location.hash.match(/^#g-([a-z0-9]+)$/i);if(!m)return;
+  const g=S.groups.find(x=>x.id===m[1]);U.tab='grp';U.gDay=null;U.editing=false;
+  if(g){U.gid=g.id;U.missing=null;}else{U.gid=null;U.missing=m[1];}
+  renderAll();
+}
+window.addEventListener('hashchange',readHash);
+if(typeof __TEST==='undefined'){U.tab=S.mode==='login'?'my':'grp';renderAll();readHash();}
+</script>
+</body>
+</html>
